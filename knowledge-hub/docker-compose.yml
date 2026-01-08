@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: knowledge-hub-db
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - knowledge-network
+
+  backend:
+    build: ./backend
+    container_name: knowledge-hub-backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongodb:27017/knowledge-hub
+      - JWT_SECRET=${JWT_SECRET:-yoursecretkey}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      - mongodb
+    networks:
+      - knowledge-network
+
+  frontend:
+    build: ./frontend
+    container_name: knowledge-hub-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - knowledge-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  knowledge-network:
+    driver: bridge
